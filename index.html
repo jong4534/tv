@@ -600,8 +600,7 @@
                 <span id="kpiClassBadge">18(2)학급</span>
               </div>
               <div class="kpi-value">
-                <span id="kpiElemTotal">304</span><span class="kpi-unit">명</span>
-                <span class="kpi-special" id="kpiSpecialTotal">특수 9</span>
+                <span id="kpiElemTotal">303</span><span class="kpi-unit">명</span>
               </div>
               <div class="kpi-sub">
                 <span class="gender-chip boy">남 <strong id="kpiElemBoys">164</strong></span>
@@ -1043,8 +1042,6 @@
       document.getElementById('studentDateMeta').textContent = `기준일: ${studentData.baseDate || '-'}`;
       document.getElementById('kpiClassBadge').textContent = `${studentData.totalClassesText || '18(2)'}학급`;
       document.getElementById('kpiElemTotal').textContent = elemTotal;
-      document.getElementById('kpiSpecialTotal').textContent = `특수 ${finalSpecial}`;
-      document.getElementById('kpiSpecialTotal').style.display = finalSpecial ? 'inline-block' : 'none';
       document.getElementById('kpiElemBoys').textContent = elemBoys;
       document.getElementById('kpiElemGirls').textContent = elemGirls;
 
