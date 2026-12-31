@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>정촌초등학교 교무실 현황판</title>
+  <link rel="icon" type="image/png" href="emblem.png" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <style>
+    /* =========================================================
+       정촌초등학교 교무실 TV 현황판 (확정판: 정촌그린 · 일정 리스트)
+       - 16:9 (1920x1080) 고정 · 스크롤 0% · 무조건 한 페이지 표시
+       - 왼쪽 50%: 학생 수 현황 (구글 시트 1번 탭 실시간 연동)
+       - 오른쪽 50%: 월중교육활동 (구글 시트 1번 탭 실시간 연동)
+       ========================================================= */
+    :root {
+      --font-sans: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, sans-serif;
+      --bg-page: #edf3ef;
+      --bg-header: linear-gradient(135deg, #0f5132 0%, #196b45 60%, #1e7e53 100%);
+      --header-text: #ffffff;
+      --header-sub: rgba(255, 255, 255, 0.88);
+      --bg-card: #ffffff;
+      --bg-card-subtle: #f6faf7;
+      --border-card: #d5e3db;
+      --border-table: #e1ece5;
+      --text-main: #15201a;
+      --text-sub: #475d52;
+      --text-muted: #6f857a;
+      --accent-primary: #146c43;
+      --accent-primary-soft: #e5f4ec;
+      --accent-secondary-soft: #fef3c7;
+      --boy-color: #1d4ed8;
+      --boy-bg: #eff6ff;
+      --girl-color: #be185d;
+      --girl-bg: #fdf2f8;
+      --special-color: #7c3aed;
+      --special-bg: #f3e8ff;
+      --kinder-bg: #fffbeb;
+      --kinder-border: #fcd34d;
+      --kinder-accent: #b45309;
+      --total-row-bg: #eaf6ef;
+      --today-bg: #ecfdf5;
+      --today-border: #10b981;
+      --sat-color: #2563eb;
+      --sun-color: #dc2626;
+      --work-bg: #f1f5f9;
+      --work-color: #475569;
+      --shadow-card: 0 6px 22px rgba(15, 60, 38, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: #0b0f17;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 16:9 고정 TV 스테이지 & 1920x1080 캔버스 */
+    .viewport-stage {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b0f17;
+    }
+
+    .tv-canvas {
+      width: 1920px;
+      height: 1080px;
+      flex-shrink: 0;
+      overflow: hidden;
+      background: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      transform-origin: center center;
+    }
+
+    /* TV 상단 헤더 (76px 고정) */
+    .tv-header {
+      height: 76px;
+      flex-shrink: 0;
+      background: var(--bg-header);
+      color: var(--header-text);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    }
+    .school-brand { display: flex; align-items: center; gap: 15px; }
+    .emblem-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #ffffff;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      flex-shrink: 0;
+    }
+    .emblem-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .school-titles h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+    .motto-badge { font-size: 14px; font-weight: 600; color: var(--header-sub); margin-top: 3px; }
+    .motto-dream { color: #fde047; font-weight: 900; }
+
+    .header-right { display: flex; align-items: center; gap: 20px; }
+    .sync-group { display: flex; align-items: center; gap: 8px; }
+    .sync-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3);
+      animation: pulse 2.4s infinite;
+    }
+    .sync-dot.warn {
+      background: #fbbf24;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+    .live-clock { text-align: right; }
+    .clock-date { font-size: 14px; color: var(--header-sub); font-weight: 700; }
+    .clock-time { font-size: 30px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.05; }
+
+    /* 메인 정확히 50% : 50% 가로 2분할 (1004px 고정) */
+    .board-main {
+      height: 1004px;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      padding: 16px 20px 18px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-card);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      padding: 16px 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border-table);
+    }
+    .panel-title-wrap { display: flex; align-items: center; gap: 10px; }
+    .panel-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent-primary-soft);
+      color: var(--accent-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+    }
+    .panel-title { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; }
+    .panel-meta { font-size: 14px; color: var(--text-muted); font-weight: 700; }
+
+    /* =========================================================
+       왼쪽 50%: 학생 현황
+       ========================================================= */
+    .kpi-grid-2 {
+      height: 132px;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--bg-card-subtle);
+      border: 1.5px solid var(--border-card);
+      border-radius: 16px;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kpi-card.highlight { background: var(--accent-primary-soft); border-color: var(--accent-primary); }
+    .kpi-card.kinder { background: var(--kinder-bg); border-color: var(--kinder-border); }
+    .kpi-label {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kpi-value {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .kpi-unit { font-size: 18px; font-weight: 800; color: var(--text-sub); }
+    .kpi-special {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--special-color);
+      background: var(--special-bg);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
+    .kpi-sub { font-size: 15px; font-weight: 800; color: var(--text-sub); display: flex; align-items: center; gap: 8px; }
+    .gender-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .gender-chip.boy { background: var(--boy-bg); color: var(--boy-color); }
+    .gender-chip.girl { background: var(--girl-bg); color: var(--girl-color); }
+
+    .kinder-body { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+    .kinder-class-cards { display: flex; gap: 10px; flex: 1; justify-content: flex-end; }
+    .kinder-class-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--kinder-border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      min-width: 132px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .kinder-class-name { font-size: 14px; font-weight: 900; color: var(--kinder-accent); }
+    .kinder-class-total { font-size: 24px; font-weight: 900; color: var(--text-main); line-height: 1.1; }
+    .kinder-class-split { font-size: 13px; font-weight: 800; display: flex; gap: 6px; }
+
+    .table-area { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    table.student-table {
+      width: 100%;
+      flex: 1;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1.5px solid var(--border-card);
+      border-radius: 16px;
+      overflow: hidden;
+      table-layout: fixed;
+    }
+    .student-table th {
+      height: 48px;
+      background: var(--bg-card-subtle);
+      color: var(--text-sub);
+      font-weight: 900;
+      font-size: 17px;
+      text-align: center;
+      border-bottom: 1.5px solid var(--border-card);
+      border-right: 1px solid var(--border-table);
+    }
+    .student-table th:last-child { border-right: none; }
+    .student-table td {
+      text-align: center;
+      border-bottom: 1px solid var(--border-table);
+      border-right: 1px solid var(--border-table);
+      vertical-align: middle;
+      padding: 4px;
+    }
+    .student-table td:last-child { border-right: none; }
+    .student-table tbody tr:last-child td { border-bottom: none; }
+
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 72px;
+      height: 42px;
+      border-radius: 11px;
+      background: var(--accent-primary-soft);
+      color: var(--accent-primary);
+      font-weight: 900;
+      font-size: 19px;
+    }
+    .class-count { font-weight: 900; font-size: 22px; color: var(--text-main); }
+    .class-count .sp { color: var(--special-color); font-size: 17px; }
+    .class-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    .class-total { font-size: 28px; font-weight: 900; color: var(--text-main); line-height: 1.1; }
+    .class-split { font-size: 15px; font-weight: 800; display: flex; gap: 7px; }
+    .class-split .b { color: var(--boy-color); }
+    .class-split .g { color: var(--girl-color); }
+    .cell-empty { color: var(--text-muted); opacity: 0.35; font-size: 20px; }
+
+    .grade-gender { font-size: 16px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .grade-gender .b { color: var(--boy-color); }
+    .grade-gender .g { color: var(--girl-color); }
+    .grade-sum { font-size: 30px; font-weight: 900; color: var(--text-main); }
+    .grade-sum .sp { font-size: 18px; font-weight: 800; color: var(--special-color); margin-left: 2px; }
+
+    tr.total-row td {
+      height: 76px;
+      background: var(--total-row-bg);
+      font-weight: 900;
+      border-top: 2px solid var(--border-card);
+    }
+
+    .panel-footer {
+      height: 22px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================
+       오른쪽 50%: 월중교육활동 (무조건 한 페이지 · 자동 1단/2단 최적화)
+       ========================================================= */
+    .today-banner {
+      flex-shrink: 0;
+      background: var(--today-bg);
+      border: 2px solid var(--today-border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .today-banner.hidden { display: none; }
+    .today-date-box {
+      background: var(--today-border);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 7px 13px;
+      text-align: center;
+      min-width: 92px;
+      flex-shrink: 0;
+    }
+    .today-date-box .t-tag { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
+    .today-date-box .t-day { font-size: 21px; font-weight: 900; line-height: 1.15; }
+    .today-events-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .today-events-list .t-heading {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .today-event-item {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .schedule-container {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 1단 레이아웃 (일정이 적은 달: 큰 글씨로 여유롭게) */
+    .schedule-1col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      min-height: 0;
+    }
+
+    /* 2단 레이아웃 (일정이 많은 달: 무조건 한 페이지에 전체 표시!) */
+    .schedule-2col {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      min-height: 0;
+      align-items: stretch;
+    }
+    .schedule-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      min-height: 0;
+    }
+
+    .event-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: var(--ev-pad-y, 7px) var(--ev-pad-x, 11px);
+      border-radius: 10px;
+      background: var(--bg-card-subtle);
+      border: 1.5px solid var(--border-table);
+      flex: 1 1 auto;
+    }
+    .event-row.is-past { opacity: 0.55; }
+    .event-row.is-today {
+      background: var(--today-bg);
+      border-color: var(--today-border);
+      box-shadow: inset 4px 0 0 var(--today-border);
+    }
+
+    .ev-date {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 900;
+      flex-shrink: 0;
+      width: var(--ev-date-w, 64px);
+      padding-top: 1px;
+    }
+    .ev-daynum { font-size: var(--ev-day-fs, 17px); font-weight: 900; width: 26px; text-align: right; }
+    .ev-dow {
+      font-size: var(--ev-dow-fs, 12px);
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-table);
+    }
+    .dow-sat .ev-daynum, .dow-sat .ev-dow { color: var(--sat-color); }
+    .dow-sun .ev-daynum, .dow-sun .ev-dow { color: var(--sun-color); }
+
+    .ev-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--ev-line-gap, 2px);
+    }
+    .ev-line {
+      font-size: var(--ev-fs, 14px);
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.28;
+      word-break: keep-all;
+    }
+    .ev-line.kinder-ev { color: var(--kinder-accent); }
+    .ev-line.work-ev {
+      font-size: calc(var(--ev-fs, 14px) - 1px);
+      font-weight: 700;
+      color: var(--work-color);
+    }
+    .ev-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .ev-badge {
+      font-size: calc(var(--ev-fs, 14px) - 2px);
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--accent-primary-soft);
+      color: var(--accent-primary);
+      border: 1px solid var(--border-card);
+    }
+    .ev-badge.kinder {
+      background: var(--accent-secondary-soft);
+      color: var(--kinder-accent);
+      border-color: var(--kinder-border);
+    }
+    .ev-badge.meal {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    /* 우측 하단 투명 유틸리티 버튼 (평소엔 안 보이고 마우스 올릴 때만 표시) */
+    .floating-controls {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      opacity: 0.12;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+    .floating-controls:hover { opacity: 1; }
+    body.hide-cursor, body.hide-cursor * { cursor: none !important; }
+    .fc-btn {
+      background: rgba(15, 23, 42, 0.88);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .fc-btn:hover { background: #146c43; }
+  </style>
+</head>
+<body>
+
+  <div class="viewport-stage" id="viewportStage">
+    <div class="tv-canvas" id="tvCanvas">
+
+      <!-- 상단 배너 (정촌초등학교 실제 교표 + 실시간 연동 상태 + 시계) -->
+      <header class="tv-header">
+        <div class="school-brand">
+          <div class="emblem-wrap" aria-label="정촌초등학교 교표">
+            <img src="emblem.png" alt="정촌초등학교 교표" onerror="this.onerror=null;this.src=EMBLEM_DATA_URI;" />
+          </div>
+          <div class="school-titles">
+            <h1>정촌초등학교 교무실 현황판</h1>
+            <div class="motto-badge">배움이 즐거운 행복 <span class="motto-dream">多DREAM</span> 정촌교육</div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="sync-group">
+            <div class="sync-chip" id="syncStudentChip">
+              <span class="sync-dot warn" id="syncStudentDot"></span>
+              <span id="syncStudentText">학생현황 연결 중…</span>
+            </div>
+            <div class="sync-chip" id="syncPlanChip">
+              <span class="sync-dot warn" id="syncPlanDot"></span>
+              <span id="syncPlanText">월중계획 연결 중…</span>
+            </div>
+          </div>
+          <div class="live-clock">
+            <div class="clock-date" id="liveDate">-</div>
+            <div class="clock-time" id="liveTime">--:--:--</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 메인 정확히 50% 왼쪽 : 50% 오른쪽 고정 보드 -->
+      <main class="board-main">
+
+        <!-- ================= 왼쪽 50%: 학생 현황 ================= -->
+        <section class="panel" aria-label="학생 현황">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <div class="panel-icon">👨‍🎓</div>
+              <div class="panel-title">학생 현황</div>
+            </div>
+            <div class="panel-meta" id="studentDateMeta">기준일: 2026. 12. 2.</div>
+          </div>
+
+          <!-- 상단 2단 핵심 카드: 초등학교 전체 | 병설유치원(새싹반·열매반) -->
+          <div class="kpi-grid-2">
+            <div class="kpi-card highlight">
+              <div class="kpi-label">
+                <span>초등학교 전체</span>
+                <span id="kpiClassBadge">18(2)학급</span>
+              </div>
+              <div class="kpi-value">
+                <span id="kpiElemTotal">304</span><span class="kpi-unit">명</span>
+                <span class="kpi-special" id="kpiSpecialTotal">특수 9</span>
+              </div>
+              <div class="kpi-sub">
+                <span class="gender-chip boy">남 <strong id="kpiElemBoys">164</strong></span>
+                <span class="gender-chip girl">여 <strong id="kpiElemGirls">140</strong></span>
+              </div>
+            </div>
+
+            <div class="kpi-card kinder">
+              <div class="kpi-label">
+                <span style="color:var(--kinder-accent);">병설유치원</span>
+                <span id="kpiKinderMeta">2학급 · 남 10 / 여 9</span>
+              </div>
+              <div class="kinder-body">
+                <div class="kpi-value" style="color:var(--kinder-accent);flex-shrink:0;">
+                  <span id="kpiKinderTotal">19</span><span class="kpi-unit">명</span>
+                </div>
+                <div class="kinder-class-cards" id="kinderClasses"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 학년별 · 학급별 상세 표 -->
+          <div class="table-area">
+            <table class="student-table">
+              <thead>
+                <tr id="studentTableHeadRow">
+                  <th style="width:11%;">학년</th>
+                  <th style="width:11%;">학급수</th>
+                  <th style="width:13.5%;">1반</th>
+                  <th style="width:13.5%;">2반</th>
+                  <th style="width:13.5%;">3반</th>
+                  <th style="width:13.5%;">4반</th>
+                  <th style="width:11%;">남 / 여</th>
+                  <th style="width:13%;">학년 계</th>
+                </tr>
+              </thead>
+              <tbody id="studentTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="panel-footer">
+            <span>※ 괄호 `( )` 수치는 특수학급 및 특수교육대상 학생 수 표기</span>
+            <span>📊 학생 수 현황 시트(1번 탭) 3분마다 자동 반영</span>
+          </div>
+        </section>
+
+        <!-- ================= 오른쪽 50%: 월중교육활동 (무조건 한 페이지) ================= -->
+        <section class="panel" aria-label="월중교육활동">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <div class="panel-icon">📅</div>
+              <div class="panel-title" id="planTitle">2026년 12월 교육활동 계획</div>
+            </div>
+            <div class="panel-meta" id="planMeta">구글 시트 1번 탭 자동 연동</div>
+          </div>
+
+          <!-- 오늘의 일정 배너 (시트 월과 오늘 월이 같을 때 자동 표시) -->
+          <div class="today-banner hidden" id="todayBanner"></div>
+
+          <!-- 월중교육활동 일정 리스트 (항상 1페이지 100% 자동 맞춤) -->
+          <div class="schedule-container" id="scheduleContainer"></div>
+
+          <div class="panel-footer">
+            <span>💡 시트에서 1번(맨 왼쪽) 탭을 바꾸면 다음 달 일정이 자동 반영됩니다.</span>
+            <span>📂 02_월중 교육활동 계획 (3분마다 자동 반영)</span>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- 마우스를 올릴 때만 보이는 최소 유틸리티 버튼 -->
+  <div class="floating-controls">
+    <button class="fc-btn" id="refreshBtn">🔄 지금 새로고침</button>
+    <button class="fc-btn" id="fullscreenBtn">📺 전체화면 (F11)</button>
+  </div>
+
+  <script>
+    // =========================================================
+    // 구글 시트 연동 설정 (두 시트 모두 1번 탭 자동 읽기!)
+    // =========================================================
+    const CONFIG = {
+      STUDENT_SHEET_ID: '1Y18ERNLzILvbSE1L-qC1pC4yBd1VQBN5ybZHl-d3aK8', // 학생 수 현황
+      PLAN_SHEET_ID:    '1cKoqOVM6xTKV_1CyiXzSXNDhE7W_rHR1mUtrsvwkDjc', // 02_월중 교육활동 계획
+      REFRESH_MS: 3 * 60 * 1000 // 3분마다 자동 갱신
+    };
+
+    const EMBLEM_DATA_URI = 'data:image/png;base64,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';
+
+    // =========================================================
+    // 1. 16:9 고정 TV 캔버스 자동 스케일링 (스크롤 0%)
+    // =========================================================
+    function fitTvCanvas() {
+      const stage = document.getElementById('viewportStage');
+      const canvas = document.getElementById('tvCanvas');
+      if (!stage || !canvas) return;
+      const scale = Math.min(stage.clientWidth / 1920, stage.clientHeight / 1080);
+      canvas.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', fitTvCanvas);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(fitTvCanvas).observe(document.getElementById('viewportStage'));
+    }
+
+    // =========================================================
+    // 2. 기본 데이터 (시트 로딩 전/오프라인 시 폴백)
+    // =========================================================
+    let studentData = {
+      baseDate: '2027. 1. 1.',
+      totalClassesText: '18(2)',
+      totalSpecialOverride: 9,
+      grades: [
+        { grade: '1', classCountText: '2',    specialStudents: 1, classes: [{ b: 10, g: 8 }, { b: 9, g: 8 }] },
+        { grade: '2', classCountText: '2',    specialStudents: 1, classes: [{ b: 11, g: 10 }, { b: 12, g: 10 }] },
+        { grade: '3', classCountText: '2',    specialStudents: 0, classes: [{ b: 12, g: 10 }, { b: 12, g: 8 }] },
+        { grade: '4', classCountText: '4(1)', specialStudents: 4, classes: [{ b: 11, g: 8 }, { b: 10, g: 8 }, { b: 10, g: 8 }] },
+        { grade: '5', classCountText: '4(1)', specialStudents: 3, classes: [{ b: 10, g: 10 }, { b: 9, g: 10 }, { b: 10, g: 9 }] },
+        { grade: '6', classCountText: '4',    specialStudents: 0, classes: [{ b: 10, g: 9 }, { b: 10, g: 8 }, { b: 8, g: 8 }, { b: 9, g: 8 }] }
+      ],
+      kinder: [
+        { name: '새싹반', b: 7, g: 4 },
+        { name: '열매반', b: 3, g: 5 }
+      ]
+    };
+
+    let planData = {
+      title: '2026년 12월 교육활동 계획',
+      year: 2026,
+      month: 12,
+      days: [
+        { day: 1,  dow: '화', items: [], note: '', meal: '', room: '', work: ['예산요구서, 운영위원회 안건 제출'] },
+        { day: 2,  dow: '수', items: ['교직원체육건강연수(14:40, 새암관 등)'], note: '', meal: '', room: '', work: [] },
+        { day: 3,  dow: '목', items: [], note: '', meal: '', room: '', work: ['학교생활기록부 3차 점검(학년군별/~12.9.)'] },
+        { day: 4,  dow: '금', items: ['학부모회 대의원회(10:00 / 샘맘카페)', '찾아오는 숲놀이(유)'], note: '', meal: '', room: '', work: ['2학기 교직원 워크숍 학년 및 업무부장 취합 후 제출(연구부장)'] },
+        { day: 5,  dow: '토', items: ['냉난방기 청소(12.05.~12.08.)'], note: '', meal: '', room: '', work: [] },
+        { day: 7,  dow: '월', items: ['2학기 교직원 워크숍 학년부장 및 업무부장 워크숍(14:50/샘맘카페)', '냉난방기 청소(12.05.~12.08.)'], note: '대설', meal: '', room: '', work: [] },
+        { day: 8,  dow: '화', items: ['학교예술강사 국악수업(4학년)'], note: '', meal: '', room: '', work: [] },
+        { day: 9,  dow: '수', items: ['교직원체육건강연수(14:40, 새암관 등)'], note: '', meal: '', room: '', work: [] },
+        { day: 10, dow: '목', items: ['학교운영위원회 임시회(15:30/학교운영위원회실)'], note: '', meal: '', room: '', work: [] },
+        { day: 11, dow: '금', items: ['학생선수 간담회(14:40/교장실/학생선수 2명)'], note: '', meal: '', room: '', work: [] },
+        { day: 14, dow: '월', items: ['온책읽기주간(12.14.~12.18.)'], note: '', meal: '', room: '', work: [] },
+        { day: 15, dow: '화', items: ['학교예술강사 국악수업(4학년)'], note: '', meal: '', room: '', work: [] },
+        { day: 16, dow: '수', items: ['사이버보안진단의 날', '교직원체육건강연수(14:40, 새암관 등)'], note: '', meal: '', room: '', work: [] },
+        { day: 17, dow: '목', items: ['찾아오는 책놀이(유)'], note: '', meal: '', room: '', work: [] },
+        { day: 21, dow: '월', items: ['학생맞춤통합지원팀 협의회(10:20/샘맘카페)', '교직원 다모임(14:50/과학실)', '2학기 교직원 워크숍 교직원 전체 워크숍', '전교학생회 임원 선거 후보자 선거 운동(12.21.~12.23.)', '학부모회 행사(중간놀이·점심시간/포토존)'], note: '', meal: '', room: '', work: ['종합일람표 학급 완료'] },
+        { day: 22, dow: '화', items: ['학교예술강사 국악수업(4학년)', '학부모회 행사(중간놀이·점심시간/포토존)', '전교학생회의(14:40~15:20, 학생자치실)'], note: '동지', meal: '', room: '', work: ['종합일람표 학년 내 점검(1차)'] },
+        { day: 23, dow: '수', items: ['교직원체육건강연수(14:40, 새암관 등)', '2027학년도 업무분장 교직원협의회(14:00/과학실)', '찾아오는 체험-산타 행사(유)'], note: '', meal: '', room: '', work: ['종합일람표 학년 간 점검(2차)'] },
+        { day: 24, dow: '목', items: ['5학년 식생활 교육(2교시/각 반 교실)', '학부모회 행사(아침등교시간/선물 증정)', '전교학생회 임원 선거(1교시 소견발표/5교시 전자투표)'], note: '', meal: '', room: '', work: ['종합일람표 연구부장 점검(3차)'] },
+        { day: 25, dow: '금', items: ['크리스마스'], note: '공휴일', meal: '', room: '', work: [] },
+        { day: 29, dow: '화', items: ['학교예술강사 국악수업(4학년)'], note: '', meal: '', room: '', work: ['종합일람표 최종 제출'] },
+        { day: 30, dow: '수', items: ['학교예술강사 국악수업(4학년)', '졸업사정위원회 개최(10:20/6학년 연구실)', '방과후학교 외부강사 1차 심사(10:30)', '교직원체육건강연수(14:40, 새암관 등)', '찾아오는 체험(군밤타령-유)'], note: '', meal: '', room: '', work: [] },
+        { day: 31, dow: '목', items: ['학생출결마감'], note: '', meal: '', room: '', work: ['생활통지표 제출'] }
+      ]
+    };
+
+    // =========================================================
+    // 3. 범용 Google Sheets JSONP 로더 (1번 탭 자동 · CORS 무관)
+    // =========================================================
+    let jsonpCounter = 0;
+    function fetchGvizRange(sheetId, range, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__gvizCb_' + (++jsonpCounter) + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        let done = false;
+
+        const cleanup = () => {
+          done = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          if (!done) { cleanup(); reject(new Error('timeout')); }
+        }, timeoutMs);
+
+        window[cbName] = (resp) => {
+          if (!done) {
+            cleanup();
+            if (resp && resp.status === 'ok' && resp.table) resolve(resp.table);
+            else reject(new Error('gviz_error'));
+          }
+        };
+
+        script.onerror = () => {
+          if (!done) { cleanup(); reject(new Error('script_error')); }
+        };
+
+        // sheet/gid 파라미터를 생략하면 구글 시트의 '맨 첫 번째(1번) 탭'을 항상 자동으로 불러옵니다!
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=responseHandler:${cbName}&range=${encodeURIComponent(range)}&headers=0&_t=${Date.now()}`;
+        script.src = url;
+        script.async = true;
+        document.body.appendChild(script);
+      });
+    }
+
+    function cellText(table, r, c) {
+      const row = table && table.rows && table.rows[r];
+      const cell = row && row.c && row.c[c];
+      if (!cell) return '';
+      if (cell.f !== undefined && cell.f !== null) return String(cell.f).trim();
+      if (cell.v !== undefined && cell.v !== null) return String(cell.v).trim();
+      return '';
+    }
+
+    function parseParenNumber(str) {
+      const m = String(str || '').match(/\((\d+)\)/);
+      return m ? parseInt(m[1], 10) : 0;
+    }
+
+    function setChipStatus(prefix, ok, text) {
+      const dot = document.getElementById(prefix + 'Dot');
+      const txt = document.getElementById(prefix + 'Text');
+      if (dot) dot.className = ok ? 'sync-dot' : 'sync-dot warn';
+      if (txt) txt.textContent = text;
+    }
+
+    // =========================================================
+    // 4. 학생 현황 시트 실시간 동기화 (혼합 열 손실 방지를 위해 행별 분할 조회)
+    // =========================================================
+    async function syncStudentSheet() {
+      try {
+        const [tDate, tGrades, tClasses, tBoysGirls, tSumRow, tGradeTot] = await Promise.all([
+          fetchGvizRange(CONFIG.STUDENT_SHEET_ID, 'A2:Z2'),
+          fetchGvizRange(CONFIG.STUDENT_SHEET_ID, 'A3:Z3'),
+          fetchGvizRange(CONFIG.STUDENT_SHEET_ID, 'A4:Z4'),
+          fetchGvizRange(CONFIG.STUDENT_SHEET_ID, 'A5:Z6'),
+          fetchGvizRange(CONFIG.STUDENT_SHEET_ID, 'A7:Z7'),
+          fetchGvizRange(CONFIG.STUDENT_SHEET_ID, 'A8:Z8')
+        ]);
+
+        const maxCols = Math.max(26, (tGrades.cols || []).length);
+        let baseDate = studentData.baseDate;
+        for (let c = maxCols - 1; c >= 0; c--) {
+          const v = cellText(tDate, 0, c);
+          if (v) { baseDate = v; break; }
+        }
+
+        let totalCol = -1;
+        let kinderCol = -1;
+        for (let c = 2; c < maxCols; c++) {
+          const label = cellText(tGrades, 0, c).replace(/\s/g, '');
+          if (label === '합계') totalCol = c;
+          if (label === '유치원') kinderCol = c;
+        }
+        if (totalCol < 0) throw new Error('layout_mismatch');
+
+        const gradeStarts = [];
+        for (let c = 2; c < totalCol; c++) {
+          const label = cellText(tGrades, 0, c);
+          if (label) gradeStarts.push({ col: c, label });
+        }
+
+        const grades = gradeStarts.map((gs, idx) => {
+          const startCol = gs.col;
+          const endCol = idx + 1 < gradeStarts.length ? gradeStarts[idx + 1].col - 1 : totalCol - 1;
+          const classes = [];
+          for (let c = startCol; c <= endCol; c++) {
+            const b = parseInt(cellText(tBoysGirls, 0, c), 10);
+            const g = parseInt(cellText(tBoysGirls, 1, c), 10);
+            if (!isNaN(b) || !isNaN(g)) {
+              classes.push({ b: isNaN(b) ? 0 : b, g: isNaN(g) ? 0 : g });
+            }
+          }
+          return {
+            grade: gs.label,
+            classCountText: cellText(tClasses, 0, startCol) || String(classes.length),
+            specialStudents: parseParenNumber(cellText(tGradeTot, 0, startCol)),
+            classes
+          };
+        });
+
+        const kinder = [];
+        if (kinderCol >= 0) {
+          for (let c = kinderCol; c < maxCols; c++) {
+            const name = cellText(tClasses, 0, c);
+            if (!name) continue;
+            const b = parseInt(cellText(tBoysGirls, 0, c), 10) || 0;
+            const g = parseInt(cellText(tBoysGirls, 1, c), 10) || 0;
+            kinder.push({ name, b, g });
+          }
+        }
+
+        if (grades.length > 0) {
+          studentData = {
+            baseDate,
+            totalClassesText: cellText(tClasses, 0, totalCol) || '',
+            totalSpecialOverride: parseParenNumber(cellText(tSumRow, 0, totalCol)),
+            grades,
+            kinder
+          };
+          renderStudents();
+          const now = new Date();
+          const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+          setChipStatus('syncStudent', true, `학생현황 연동됨 (${hhmm})`);
+        }
+      } catch (err) {
+        setChipStatus('syncStudent', false, '학생현황: 시트 공개 설정 필요');
+      }
+    }
+
+    // =========================================================
+    // 5. 월중교육활동 시트 실시간 동기화 (1번 탭 자동!)
+    // =========================================================
+    async function syncPlanSheet() {
+      try {
+        const [tTitle, tBody] = await Promise.all([
+          fetchGvizRange(CONFIG.PLAN_SHEET_ID, 'A1:F1'),
+          fetchGvizRange(CONFIG.PLAN_SHEET_ID, 'A2:G45')
+        ]);
+
+        let title = '';
+        for (let c = 0; c < 6; c++) {
+          const v = cellText(tTitle, 0, c);
+          if (v) { title = v; break; }
+        }
+        if (!title) title = '월중 교육활동 계획';
+
+        const ymMatch = title.match(/(\d{4})\s*년\s*(\d{1,2})\s*월/);
+        const year = ymMatch ? parseInt(ymMatch[1], 10) : new Date().getFullYear();
+        const month = ymMatch ? parseInt(ymMatch[2], 10) : (new Date().getMonth() + 1);
+
+        const days = [];
+        const rows = tBody.rows || [];
+        for (let r = 0; r < rows.length; r++) {
+          const dayStr = cellText(tBody, r, 0);
+          const dow = cellText(tBody, r, 1);
+          const dayNum = parseInt(dayStr, 10);
+          if (isNaN(dayNum) || dayNum < 1 || dayNum > 31) continue;
+          if (!dow || dow === '예시' || dow === '요일') continue;
+
+          const splitLines = (txt) => String(txt || '')
+            .split(/\r?\n/)
+            .map(s => s.replace(/^[·•\-\s]+/, '').trim())
+            .filter(Boolean);
+
+          const items = splitLines(cellText(tBody, r, 2));
+          const note = cellText(tBody, r, 3).replace(/\r?\n/g, ' · ').trim();
+          const meal = cellText(tBody, r, 4).replace(/\r?\n/g, ' ').trim();
+          const room = cellText(tBody, r, 5).replace(/\r?\n/g, ' ').trim();
+          const work = splitLines(cellText(tBody, r, 6));
+
+          if (items.length || note || meal || room || work.length) {
+            days.push({ day: dayNum, dow, items, note, meal, room, work });
+          }
+        }
+
+        planData = { title, year, month, days };
+        renderSchedule();
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        setChipStatus('syncPlan', true, `월중계획 연동됨 (${hhmm})`);
+      } catch (err) {
+        setChipStatus('syncPlan', false, '월중계획: 연결 확인 필요');
+      }
+    }
+
+    // =========================================================
+    // 6. 왼쪽: 학생 현황 렌더링
+    // =========================================================
+    function renderStudents() {
+      const maxClasses = Math.max(4, ...studentData.grades.map(g => g.classes.length));
+      const headRow = document.getElementById('studentTableHeadRow');
+      const classColWidth = (54 / maxClasses).toFixed(2);
+      headRow.innerHTML = `
+        <th style="width:11%;">학년</th>
+        <th style="width:11%;">학급수</th>
+        ${Array.from({ length: maxClasses }, (_, i) => `<th style="width:${classColWidth}%;">${i + 1}반</th>`).join('')}
+        <th style="width:11%;">남 / 여</th>
+        <th style="width:13%;">학년 계</th>
+      `;
+
+      const tbody = document.getElementById('studentTableBody');
+      tbody.innerHTML = '';
+      let elemBoys = 0, elemGirls = 0, elemSpecialSum = 0;
+
+      studentData.grades.forEach((g) => {
+        const gBoys = g.classes.reduce((s, c) => s + c.b, 0);
+        const gGirls = g.classes.reduce((s, c) => s + c.g, 0);
+        const gTotal = gBoys + gGirls;
+        elemBoys += gBoys; elemGirls += gGirls; elemSpecialSum += g.specialStudents;
+
+        const classCountHtml = String(g.classCountText).replace(/(\(\d+\))/, '<span class="sp">$1</span>');
+        let cells = '';
+        for (let cIdx = 0; cIdx < maxClasses; cIdx++) {
+          const cls = g.classes[cIdx];
+          if (cls) {
+            cells += `
+              <td>
+                <div class="class-cell">
+                  <div class="class-total">${cls.b + cls.g}</div>
+                  <div class="class-split">
+                    <span class="b">남${cls.b}</span>
+                    <span class="g">여${cls.g}</span>
+                  </div>
+                </div>
+              </td>`;
+          } else {
+            cells += `<td><span class="cell-empty">—</span></td>`;
+          }
+        }
+        const spHtml = g.specialStudents > 0 ? `<span class="sp">(${g.specialStudents})</span>` : '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="grade-badge">${g.grade}학년</span></td>
+          <td><span class="class-count">${classCountHtml}</span></td>
+          ${cells}
+          <td>
+            <div class="grade-gender">
+              <span class="b">남 ${gBoys}</span>
+              <span class="g">여 ${gGirls}</span>
+            </div>
+          </td>
+          <td><span class="grade-sum">${gTotal}${spHtml}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const elemTotal = elemBoys + elemGirls;
+      const finalSpecial = elemSpecialSum || studentData.totalSpecialOverride || 0;
+      const totalClassesHtml = (studentData.totalClassesText || '18(2)').replace(/(\(\d+\))/, '<span class="sp">$1</span>');
+      const totalTr = document.createElement('tr');
+      totalTr.className = 'total-row';
+      totalTr.innerHTML = `
+        <td style="font-size:18px;">초등 계</td>
+        <td><span class="class-count">${totalClassesHtml}</span></td>
+        <td colspan="${maxClasses}" style="font-size:16px;color:var(--text-sub);">초등 전체 학급 · 특수교육대상 ${finalSpecial}명 포함</td>
+        <td>
+          <div class="grade-gender">
+            <span class="b">남 ${elemBoys}</span>
+            <span class="g">여 ${elemGirls}</span>
+          </div>
+        </td>
+        <td><span class="grade-sum">${elemTotal}${finalSpecial ? `<span class="sp">(${finalSpecial})</span>` : ''}</span></td>
+      `;
+      tbody.appendChild(totalTr);
+
+      document.getElementById('studentDateMeta').textContent = `기준일: ${studentData.baseDate || '-'}`;
+      document.getElementById('kpiClassBadge').textContent = `${studentData.totalClassesText || '18(2)'}학급`;
+      document.getElementById('kpiElemTotal').textContent = elemTotal;
+      document.getElementById('kpiSpecialTotal').textContent = `특수 ${finalSpecial}`;
+      document.getElementById('kpiSpecialTotal').style.display = finalSpecial ? 'inline-block' : 'none';
+      document.getElementById('kpiElemBoys').textContent = elemBoys;
+      document.getElementById('kpiElemGirls').textContent = elemGirls;
+
+      const kBoys = studentData.kinder.reduce((s, k) => s + k.b, 0);
+      const kGirls = studentData.kinder.reduce((s, k) => s + k.g, 0);
+      const kTotal = kBoys + kGirls;
+
+      document.getElementById('kpiKinderTotal').textContent = kTotal;
+      document.getElementById('kpiKinderMeta').textContent = `${studentData.kinder.length}학급 · 남 ${kBoys} / 여 ${kGirls}`;
+      document.getElementById('kinderClasses').innerHTML = studentData.kinder.map((k) => `
+        <div class="kinder-class-box">
+          <div class="kinder-class-name">${k.name}</div>
+          <div class="kinder-class-total">${k.b + k.g}<span style="font-size:14px;font-weight:800;color:var(--text-sub);margin-left:1px;">명</span></div>
+          <div class="kinder-class-split">
+            <span style="color:var(--boy-color);">남${k.b}</span>
+            <span style="color:var(--girl-color);">여${k.g}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 7. 오른쪽: 월중교육활동 렌더링 (무조건 한 페이지 자동 맞춤!)
+    // =========================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function isHolidayDay(d) {
+      if (d.dow === '일') return true;
+      const joined = (d.items.join(' ') + ' ' + d.note);
+      return /공휴일|신정|설날|추석|삼일절|어린이날|현충일|광복절|개천절|한글날|크리스마스|성탄절|대체공휴일/.test(joined);
+    }
+
+    function buildEventRowHtml(d, todayDayNum) {
+      const isPast = todayDayNum > 0 && d.day < todayDayNum;
+      const isToday = todayDayNum > 0 && d.day === todayDayNum;
+      const dowClass = isHolidayDay(d) ? 'dow-sun' : (d.dow === '토' ? 'dow-sat' : '');
+
+      const linesHtml = d.items.map(item => {
+        const isKinder = /\(유\)|\[유\]/.test(item);
+        return `<div class="ev-line ${isKinder ? 'kinder-ev' : ''}">· ${escapeHtml(item)}</div>`;
+      }).join('');
+
+      const workHtml = d.work.map(w =>
+        `<div class="ev-line work-ev">▪ ${escapeHtml(w)}</div>`
+      ).join('');
+
+      const badges = [];
+      if (d.note) {
+        const isK = /\(유\)|\[유\]/.test(d.note);
+        badges.push(`<span class="ev-badge ${isK ? 'kinder' : ''}">${escapeHtml(d.note)}</span>`);
+      }
+      if (d.meal) badges.push(`<span class="ev-badge meal">급식: ${escapeHtml(d.meal)}</span>`);
+      if (d.room) badges.push(`<span class="ev-badge">특별실: ${escapeHtml(d.room)}</span>`);
+
+      return `
+        <div class="event-row ${isPast ? 'is-past' : ''} ${isToday ? 'is-today' : ''}">
+          <div class="ev-date ${dowClass}">
+            <span class="ev-daynum">${d.day}</span>
+            <span class="ev-dow">${escapeHtml(d.dow)}</span>
+          </div>
+          <div class="ev-body">
+            ${linesHtml}
+            ${workHtml}
+            ${badges.length ? `<div class="ev-badges">${badges.join('')}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSchedule() {
+      document.getElementById('planTitle').textContent = planData.title;
+      document.getElementById('planMeta').textContent = `일정 ${planData.days.length}일 · 한 화면 전체 보기`;
+
+      const now = new Date();
+      const isSameMonth = (now.getFullYear() === planData.year && (now.getMonth() + 1) === planData.month);
+      const todayDayNum = isSameMonth ? now.getDate() : -1;
+
+      // 오늘의 일정 배너 (시트 월과 현재 월이 같을 때만 표시)
+      const banner = document.getElementById('todayBanner');
+      if (isSameMonth) {
+        const todayObj = planData.days.find(d => d.day === todayDayNum);
+        const dowNames = ['일','월','화','수','목','금','토'];
+        const dow = dowNames[now.getDay()];
+        const combined = todayObj ? [...todayObj.items, ...todayObj.work] : [];
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="today-date-box">
+            <div class="t-tag">TODAY</div>
+            <div class="t-day">${planData.month}.${todayDayNum}(${dow})</div>
+          </div>
+          <div class="today-events-list">
+            <div class="t-heading">
+              <span>오늘의 주요 일정</span>
+              ${todayObj && todayObj.note ? `<span class="ev-badge">${escapeHtml(todayObj.note)}</span>` : ''}
+            </div>
+            ${combined.length
+              ? combined.slice(0, 3).map(t => `<div class="today-event-item">• ${escapeHtml(t)}</div>`).join('')
+              : `<div class="today-event-item" style="color:var(--text-muted);font-weight:700;">예정된 주요 행사가 없습니다.</div>`}
+          </div>
+        `;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const container = document.getElementById('scheduleContainer');
+      container.innerHTML = '';
+
+      if (!planData.days.length) {
+        container.innerHTML = `<div style="margin:auto;font-size:18px;font-weight:800;color:var(--text-muted);">등록된 교육활동 일정이 없습니다.</div>`;
+        return;
+      }
+
+      // 총 줄 수 계산 → 18줄 초과 시 자동으로 균형 2단 분할 (무조건 1페이지 고정!)
+      const dayWeights = planData.days.map(d => {
+        const textLines = d.items.reduce((s, t) => s + Math.max(1, Math.ceil(t.length / 26)), 0)
+                        + d.work.reduce((s, t) => s + Math.max(1, Math.ceil(t.length / 28)), 0)
+                        + (d.note || d.meal || d.room ? 0.7 : 0);
+        return Math.max(1.2, textLines) + 0.6;
+      });
+      const totalWeight = dayWeights.reduce((a, b) => a + b, 0);
+      const useTwoCol = planData.days.length >= 13 || totalWeight > 22;
+
+      if (!useTwoCol) {
+        const wrap = document.createElement('div');
+        wrap.className = 'schedule-1col';
+        wrap.innerHTML = planData.days.map(d => buildEventRowHtml(d, todayDayNum)).join('');
+        container.appendChild(wrap);
+        autoFitOnePage(container, [
+          { fs: 17, dayFs: 20, dowFs: 14, dateW: 76, padY: 9, padX: 14, gap: 3 },
+          { fs: 16, dayFs: 19, dowFs: 13, dateW: 72, padY: 7, padX: 13, gap: 2 },
+          { fs: 15, dayFs: 18, dowFs: 13, dateW: 68, padY: 6, padX: 12, gap: 2 },
+          { fs: 14, dayFs: 17, dowFs: 12, dateW: 64, padY: 5, padX: 11, gap: 1 }
+        ]);
+      } else {
+        // 좌·우 두 컬럼의 시각적 높이가 최대한 비슷하도록 분할점 탐색
+        let splitIdx = Math.ceil(planData.days.length / 2);
+        let bestDiff = Infinity;
+        let acc = 0;
+        for (let i = 0; i < planData.days.length - 1; i++) {
+          acc += dayWeights[i];
+          const diff = Math.abs(acc - (totalWeight - acc));
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            splitIdx = i + 1;
+          }
+        }
+        const leftDays = planData.days.slice(0, splitIdx);
+        const rightDays = planData.days.slice(splitIdx);
+
+        const grid = document.createElement('div');
+        grid.className = 'schedule-2col';
+        grid.innerHTML = `
+          <div class="schedule-col">${leftDays.map(d => buildEventRowHtml(d, todayDayNum)).join('')}</div>
+          <div class="schedule-col">${rightDays.map(d => buildEventRowHtml(d, todayDayNum)).join('')}</div>
+        `;
+        container.appendChild(grid);
+
+        autoFitOnePage(container, [
+          { fs: 14.5, dayFs: 17, dowFs: 12, dateW: 62, padY: 6, padX: 10, gap: 2 },
+          { fs: 13.5, dayFs: 16, dowFs: 11.5, dateW: 58, padY: 5, padX: 9, gap: 1.5 },
+          { fs: 12.5, dayFs: 15, dowFs: 11, dateW: 54, padY: 4, padX: 8, gap: 1 },
+          { fs: 11.8, dayFs: 14, dowFs: 10.5, dateW: 52, padY: 3, padX: 8, gap: 1 },
+          { fs: 11.0, dayFs: 13.5, dowFs: 10, dateW: 50, padY: 2.5, padX: 7, gap: 0.5 }
+        ]);
+      }
+    }
+
+    function autoFitOnePage(container, presets) {
+      for (const p of presets) {
+        container.style.setProperty('--ev-fs', p.fs + 'px');
+        container.style.setProperty('--ev-day-fs', p.dayFs + 'px');
+        container.style.setProperty('--ev-dow-fs', p.dowFs + 'px');
+        container.style.setProperty('--ev-date-w', p.dateW + 'px');
+        container.style.setProperty('--ev-pad-y', p.padY + 'px');
+        container.style.setProperty('--ev-pad-x', p.padX + 'px');
+        container.style.setProperty('--ev-line-gap', p.gap + 'px');
+        if (container.scrollHeight <= container.clientHeight + 2) break;
+      }
+    }
+
+    // =========================================================
+    // 8. 시계 & 유틸리티
+    // =========================================================
+    function updateClock() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const dowNames = ['일','월','화','수','목','금','토'];
+      document.getElementById('liveDate').textContent =
+        `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${dowNames[now.getDay()]}요일`;
+      document.getElementById('liveTime').textContent =
+        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function syncAll() {
+      syncStudentSheet();
+      syncPlanSheet();
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      setChipStatus('syncStudent', true, '새로고침 중…');
+      setChipStatus('syncPlan', true, '새로고침 중…');
+      syncAll();
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen && document.exitFullscreen();
+      }
+    });
+
+    // TV 화면용 마우스 커서 자동 숨김 (4초 미사용 시 커서 숨김)
+    let cursorTimer = null;
+    function resetCursorTimer() {
+      document.body.classList.remove('hide-cursor');
+      clearTimeout(cursorTimer);
+      cursorTimer = setTimeout(() => document.body.classList.add('hide-cursor'), 4000);
+    }
+    window.addEventListener('mousemove', resetCursorTimer);
+    resetCursorTimer();
+
+    // 초기 실행
+    renderStudents();
+    renderSchedule();
+    updateClock();
+    fitTvCanvas();
+    syncAll();
+    setInterval(updateClock, 1000);
+    setInterval(syncAll, CONFIG.REFRESH_MS);
+  </script>
+</body>
+</html>
